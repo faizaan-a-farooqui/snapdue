@@ -1,0 +1,11 @@
+rapidocr-onnxruntime
+pillow
+google-genai
+pydantic
+python-dotenv
+fastapi
+uvicorn
+pystray
+pynput
+mss
+plyer
