@@ -22,7 +22,7 @@ def parse_event(raw_text: str) -> Event:
         f"Today is {today}. Below is OCR text from a screenshot of an event or task "
         "(hackathon, assignment, notes submission, workshop, etc). Ignore menus, ads "
         "and irrelevant text. Extract the main event: a short title, its date/time as "
-        "ISO 8601 (null if none), a 1-2 sentence summary, and a tag(Academic, Recreational, Co-Curricular)."
+        "ISO 8601 (null if none), a 1-2 sentence summary, and a tag(Academic / Recreational / Co-Curricular / None)."
         "If there are multiple dates for multiple stages of the event, only output the earliest given date.\n\n"
         f"OCR TEXT:\n{raw_text}"
     )

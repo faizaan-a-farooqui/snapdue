@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Event Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; display: flex; height: 100vh; }
+  #main { flex: 1; padding: 16px; overflow: auto; }
+  #side { width: 320px; border-left: 1px solid #ddd; padding: 16px; overflow: auto; background: #fafafa; }
+  #side label { display: block; margin-top: 10px; font-size: 12px; color: #555; }
+  #side input, #side textarea, #side select { width: 100%; box-sizing: border-box; padding: 6px; }
+  #side button { margin: 12px 6px 0 0; padding: 6px 12px; cursor: pointer; }
+  #undated li { cursor: pointer; margin: 4px 0; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+</style>
+</head>
+<body>
+<div id="main"><div id="calendar"></div></div>
+
+<div id="side">
+  <h3>Event details</h3>
+  <p id="hint">Click an event to view or edit it.</p>
+  <div id="form" style="display:none">
+    <label>Title</label><input id="f-title">
+    <label>Time (ISO, blank = undated)</label><input id="f-time" placeholder="2026-12-20T18:00:00">
+    <label>Summary</label><textarea id="f-summary" rows="4"></textarea>
+    <label>Tag</label>
+    <select id="f-tag">
+      <option>academic</option><option>recreational</option><option>cocurricular</option>
+    </select>
+    <button id="save">Save</button><button id="del">Delete</button>
+  </div>
+  <h3>Undated</h3>
+  <ul id="undated"></ul>
+</div>
+
+<script>
+const COLORS = { academic: "#3b82f6", recreational: "#22c55e", cocurricular: "#f97316" };
+let events = [], selectedId = null, calendar;
+
+async function load() {
+  events = await (await fetch("/api/events")).json();
+  calendar.removeAllEvents();
+  events.filter(e => e.time).forEach(e => calendar.addEvent({
+    id: e.id, title: e.title, start: e.time, color: COLORS[e.tag],
+  }));
+  const ul = document.getElementById("undated");
+  ul.innerHTML = "";
+  events.filter(e => !e.time).forEach(e => {
+    const li = document.createElement("li");
+    const dot = document.createElement("span");
+    dot.className = "dot"; dot.style.background = COLORS[e.tag];
+    li.append(dot, e.title);
+    li.onclick = () => select(e.id);
+    ul.appendChild(li);
+  });
+}
+
+function select(id) {
+  const e = events.find(x => x.id == id);
+  if (!e) return;
+  selectedId = e.id;
+  document.getElementById("hint").style.display = "none";
+  document.getElementById("form").style.display = "block";
+  document.getElementById("f-title").value = e.title;
+  document.getElementById("f-time").value = e.time || "";
+  document.getElementById("f-summary").value = e.summary || "";
+  document.getElementById("f-tag").value = e.tag;
+}
+
+document.getElementById("save").onclick = async () => {
+  await fetch(`/api/events/${selectedId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: document.getElementById("f-title").value,
+      time: document.getElementById("f-time").value.trim() || null,
+      summary: document.getElementById("f-summary").value,
+      tag: document.getElementById("f-tag").value,
+    }),
+  });
+  await load();
+};
+
+document.getElementById("del").onclick = async () => {
+  if (!confirm("Delete this event?")) return;
+  await fetch(`/api/events/${selectedId}`, { method: "DELETE" });
+  document.getElementById("form").style.display = "none";
+  document.getElementById("hint").style.display = "block";
+  await load();
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+  calendar = new FullCalendar.Calendar(document.getElementById("calendar"), {
+    initialView: "dayGridMonth",
+    height: "100%",
+    headerToolbar: {
+      left: "prev,next today",
+      center: "title",
+      right: "dayGridMonth,timeGridWeek,listMonth",
+    },
+    buttonText: { listMonth: "timeline" },
+    eventClick: info => select(info.event.id),
+  });
+  calendar.render();
+  load();
+});
+</script>
+</body>
+</html>
