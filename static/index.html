@@ -27,7 +27,10 @@
     <label>Summary</label><textarea id="f-summary" rows="4"></textarea>
     <label>Tag</label>
     <select id="f-tag">
-      <option>academic</option><option>recreational</option><option>cocurricular</option>
+      <option value="academic">Academic</option>
+      <option value="recreational">Recreational</option>
+      <option value="cocurricular">Co-curricular</option>
+      <option value="none">None</option>
     </select>
     <button id="save">Save</button><button id="del">Delete</button>
   </div>
@@ -36,7 +39,12 @@
 </div>
 
 <script>
-const COLORS = { academic: "#3b82f6", recreational: "#22c55e", cocurricular: "#f97316" };
+const COLORS = {
+  academic: "#3b82f6",
+  recreational: "#22c55e",
+  cocurricular: "#f97316",
+  none: "#64748b",
+};
 let events = [], selectedId = null, calendar;
 
 async function load() {
